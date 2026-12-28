@@ -345,7 +345,8 @@ fn reading_toolbar_dropdown_highlights_only_the_row_under_the_pointer() {
         match shape {
             egui::Shape::Vec(shapes) => shapes.iter().any(|shape| fills_row(shape, row)),
             egui::Shape::Rect(r) => {
-                r.fill.a() > 0 && r.rect.contains(row.center()) && row.contains(r.rect.center()) && r.rect.width() > row.width() / 2.0
+                let row_sized = r.rect.width() > row.width() / 2.0 && r.rect.height() <= row.height() * 1.5;
+                r.fill.a() > 0 && row_sized && r.rect.contains(row.center()) && row.contains(r.rect.center())
             }
             _ => false,
         }
