@@ -156,6 +156,9 @@ fn count(app: &mut WordApp, ui: &mut Ui) {
     if out.clicked() {
         let _ = app.run("ui.dialog", json!({"name": "wordCount"}));
     }
+    if ui.is_sizing_pass() {
+        return;
+    }
     // No `open` binding: with one the framework leaves the opening to the app, without it the opener opens the menu.
     Menu::context(tl!("Status count").to_string(), &out.response).values().show(ui, |ui, _| {
         for c in crate::StatusCount::ALL {
@@ -182,6 +185,9 @@ fn language(app: &mut WordApp, ui: &mut Ui) {
     // The tooltip names the language in full: in a narrow window the item's text is shortened (#5886).
     let tip = dictionary_problem(&lang, &unreadable, missing).unwrap_or_else(|| shown.clone());
     let out = item(ui, shown, Some(tip));
+    if ui.is_sizing_pass() {
+        return;
+    }
     let menu =
         Menu::new(tl!("Language").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| crate::ribbon::language_menu(ui, app));
     // Dismissed, the menu hands focus back to this item; the page takes the keyboard back, so typing goes on in the
@@ -210,6 +216,9 @@ fn missing_fonts(app: &mut WordApp, ui: &mut Ui) {
         .variant(Variant::GHOST)
         .tooltip(TooltipSpec::new(tl!("Shown in substitute fonts. Click for details.").to_string()))
         .show(ui);
+    if ui.is_sizing_pass() {
+        return;
+    }
     Menu::new(tl!("Missing fonts").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| {
         MenuItem::heading(tl!("Not installed — shown as").to_string()).show(ui);
         for f in missing.iter().filter(|f| !f.metric_compatible).take(SHOWN) {

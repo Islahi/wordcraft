@@ -344,6 +344,9 @@ pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, layout: &DocLayout, body: &Pa
         let _ = app.run_keep_view("caret.set", json!({"pos": at}));
         let _ = toggle(app, at, WordApp::run_keep_view);
     }
+    if ui.is_sizing_pass() {
+        return;
+    }
     let Some((_, range)) = button else {
         app.canvas.control_popup = None;
         return;

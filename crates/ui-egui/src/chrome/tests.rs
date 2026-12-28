@@ -1595,3 +1595,57 @@ fn status_bar_version_tracks_layout_inputs_outside_rev_and_ignores_expired_messa
     app.session.prefs.marks.hidden = !app.session.prefs.marks.hidden;
     assert_ne!(app.ribbon_slot_version(), Some(rb1), "prefs.marks.hidden");
 }
+
+/// Title and status bars measure their contents in a sizing pass before placing them.
+/// Menus opened from those bars must still track the pointer across their rows.
+#[test]
+fn chrome_bar_menus_highlight_only_the_row_under_the_pointer() {
+    use egui::accesskit::Role;
+    use egui_kittest::kittest::By;
+
+    fn fills_row(shape: &egui::Shape, row: egui::Rect) -> bool {
+        match shape {
+            egui::Shape::Vec(shapes) => shapes.iter().any(|shape| fills_row(shape, row)),
+            egui::Shape::Rect(r) => {
+                r.fill.a() > 0 && r.rect.contains(row.center()) && row.contains(r.rect.center()) && r.rect.width() > row.width() / 2.0
+            }
+            _ => false,
+        }
+    }
+    fn menu_row(label: &str) -> By<'_> {
+        By::new().predicate(move |n| {
+            matches!(n.role(), Role::MenuItem | Role::MenuItemRadio | Role::MenuItemCheckBox) && n.label().is_some_and(|l| l.contains(label))
+        })
+    }
+    fn assert_hover_tracks(h: &mut egui_kittest::Harness<'static, WordApp>, a: &str, b: &str) {
+        let first = h.get(menu_row(a)).rect();
+        let next = h.get(menu_row(b)).rect();
+        for (under, other) in [(first, next), (next, first)] {
+            h.event(egui::Event::PointerMoved(under.center()));
+            crate::test_harness::frame(h);
+            let lit = |row: egui::Rect| h.output().shapes.iter().any(|s| s.clip_rect.contains(row.center()) && fills_row(&s.shape, row));
+            assert!(lit(under), "the row under the pointer should be highlighted ({a} / {b})");
+            assert!(!lit(other), "the highlight should move off the other row ({a} / {b})");
+        }
+    }
+
+    let mut app = new_app();
+    app.ui.language = "en".into();
+    let mut h = harness(app);
+    crate::test_harness::cjk_stand_in(&h.ctx);
+
+    let qat = h.get_by_label("Customize Quick Access Toolbar").rect().center();
+    click_at(&mut h, qat, egui::PointerButton::Primary);
+    assert_hover_tracks(&mut h, "More Commands…", "Hide Quick Access Toolbar");
+    h.key_press(egui::Key::Escape);
+    crate::test_harness::frames(&mut h, 3);
+
+    let lang = h
+        .query_all(By::new().role(Role::Button).label_contains("English (United States)"))
+        .next()
+        .expect("status bar language button")
+        .rect()
+        .center();
+    click_at(&mut h, lang, egui::PointerButton::Primary);
+    assert_hover_tracks(&mut h, "Set Proofing Language…", "Language Preferences…");
+}

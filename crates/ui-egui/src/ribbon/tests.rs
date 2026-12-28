@@ -337,6 +337,35 @@ fn paragraph_tools_highlights_only_the_row_under_the_pointer() {
     }
 }
 
+/// Reading Mode's toolbar bar also measures its pickers in a sizing pass before placing them.
+/// Drive the whole frame so sizing cannot clear the menu's rows before hover tracking.
+#[test]
+fn reading_toolbar_dropdown_highlights_only_the_row_under_the_pointer() {
+    fn fills_row(shape: &egui::Shape, row: egui::Rect) -> bool {
+        match shape {
+            egui::Shape::Vec(shapes) => shapes.iter().any(|shape| fills_row(shape, row)),
+            egui::Shape::Rect(r) => {
+                r.fill.a() > 0 && r.rect.contains(row.center()) && row.contains(r.rect.center()) && r.rect.width() > row.width() / 2.0
+            }
+            _ => false,
+        }
+    }
+    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("One\nTwo")), crate::Services::default());
+    app.run("view.readMode", json!({})).unwrap();
+    let mut h = app_harness(app, vec2(1440.0, 900.0));
+    let button = h.get_by_role_and_label(egui::accesskit::Role::Button, "Text size: 100%").rect().center();
+    pointer_click(&mut h, button);
+    let first = h.get(menu_row("90%")).rect();
+    let next = h.get(menu_row("110%")).rect();
+    for (under, other) in [(first, next), (next, first)] {
+        h.event(egui::Event::PointerMoved(under.center()));
+        crate::test_harness::frame(&mut h);
+        let lit = |row: egui::Rect| h.output().shapes.iter().any(|s| s.clip_rect.contains(row.center()) && fills_row(&s.shape, row));
+        assert!(lit(under), "the row under the pointer should be highlighted");
+        assert!(!lit(other), "the highlight should move off the other row");
+    }
+}
+
 #[test]
 fn change_case_still_opens_and_dismisses_its_menu() {
     use crate::test_harness::frames;

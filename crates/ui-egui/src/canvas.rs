@@ -883,11 +883,13 @@ fn show_reading(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: R
     app.canvas.scroll_to_caret = false;
     // The text menu stays available in Reading Mode (copying and looking things up): opened by
     // `ui.contextMenu`, or by a right click on the columns. The bar over it is off (`context_menu_visible`).
-    let ask = app.canvas.context_request.take().or_else(|| {
-        let r = &out.response;
-        r.secondary_clicked().then(|| r.interact_pointer_pos()).flatten().map(ContextAsk::AtPointer)
-    });
-    context_menu::show(app, ui, &out.response, ask);
+    if !ui.is_sizing_pass() {
+        let ask = app.canvas.context_request.take().or_else(|| {
+            let r = &out.response;
+            r.secondary_clicked().then(|| r.interact_pointer_pos()).flatten().map(ContextAsk::AtPointer)
+        });
+        context_menu::show(app, ui, &out.response, ask);
+    }
     if nav.action {
         let _ = app.run("view.printLayout", json!({}));
     }
@@ -1192,15 +1194,17 @@ fn show_pages(app: &mut WordApp, ui: &mut Ui, layout: &Arc<DocLayout>, full: Rec
     }
     // The one context-menu ask of the pass: Shift+F10 or `ui.contextMenu` (below the caret), a click on the equation
     // frame's options strip, then the tool host's own request by how it was asked for.
-    let ask = app.canvas.context_request.take().or_else(|| strip_click.map(ContextAsk::AtPointer));
-    let ask = ask.or_else(|| {
-        let request = tool_response.as_ref()?.context?;
-        Some(match request.source {
-            ContextSource::Key => ContextAsk::AtCaret,
-            _ => ContextAsk::AtPointer(request.at),
-        })
-    });
-    context_menu::show(app, ui, &out.canvas.response, ask);
+    if !ui.is_sizing_pass() {
+        let ask = app.canvas.context_request.take().or_else(|| strip_click.map(ContextAsk::AtPointer));
+        let ask = ask.or_else(|| {
+            let request = tool_response.as_ref()?.context?;
+            Some(match request.source {
+                ContextSource::Key => ContextAsk::AtCaret,
+                _ => ContextAsk::AtPointer(request.at),
+            })
+        });
+        context_menu::show(app, ui, &out.canvas.response, ask);
+    }
 }
 
 #[cfg(test)]

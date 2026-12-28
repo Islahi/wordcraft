@@ -57,6 +57,9 @@ fn row_menu(
     id: egui::Id,
     entries: impl Fn(usize) -> Vec<Entry<String>>,
 ) -> Option<(usize, String)> {
+    if ui.is_sizing_pass() {
+        return None;
+    }
     let row = asked.or_else(|| ui.data(|d| d.get_temp::<usize>(id)))?;
     let menu = Menu::context(label.to_owned(), opener).pick(ui, &entries(row));
     if menu.closed.is_some() {

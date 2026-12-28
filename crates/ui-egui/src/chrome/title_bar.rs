@@ -168,6 +168,9 @@ fn qat_button(app: &mut WordApp, ui: &mut Ui, id: &str, enabled: bool) -> egui::
         button = button.tooltip(TooltipSpec::new(crate::i18n::prefixed("Undo", app.session.undo_label().unwrap_or(""))));
     }
     let out = button.show(ui);
+    if ui.is_sizing_pass() {
+        return out.response.rect;
+    }
     // The ribbon's command menu: on or off the toolbar, and the customize rows.
     let request = RibbonMenuRequest::new(Some(CommandRef::new(id)), out.response.rect.left_bottom());
     Menu::context(tl!("Quick Access Toolbar").to_string(), &out.response).show(ui, |ui, _| crate::ribbon::command_menu(ui, app, &request));
@@ -249,6 +252,9 @@ fn undo_arrow(app: &mut WordApp, ui: &mut Ui, height: f32, enabled: bool) -> egu
 fn qat_menu(app: &mut WordApp, ui: &mut Ui) -> egui::Rect {
     let out =
         IconButton::new(IconId::new("wordcraft.more")).label(tl!("Customize Quick Access Toolbar").to_string()).glyphs(GlyphRole::Tool).show(ui);
+    if ui.is_sizing_pass() {
+        return out.response.rect;
+    }
     // No `open` binding: with one the framework leaves the opening to the app, without it the opener opens the menu.
     Menu::new(tl!("Customize Quick Access Toolbar").to_string()).opened_by(&out.response, Trigger::Click).show(ui, |ui, _| {
         MenuItem::heading(tl!("Customize Quick Access Toolbar").to_string()).show(ui);

@@ -135,6 +135,9 @@ pub(crate) fn issue_heading(issue: &serde_json::Value) -> String {
 /// and its point `CanvasState::context_menu_at`: the framework keeps an anchor only for a context
 /// opening, and this menu opens by the app's one ask.
 pub(crate) fn show(app: &mut WordApp, ui: &mut Ui, opener: &Response, ask: Option<ContextAsk>) {
+    if ui.is_sizing_pass() {
+        return;
+    }
     let mut open = app.canvas.context_menu_open;
     let rows_went = app.canvas.context_rows_went.is_some_and(|pass| pass + 1 == ui.ctx().cumulative_pass_nr());
     match ask {
