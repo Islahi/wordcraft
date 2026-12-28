@@ -367,6 +367,47 @@ fn reading_toolbar_dropdown_highlights_only_the_row_under_the_pointer() {
     }
 }
 
+/// Home › Paragraph › Line and Paragraph Spacing switches Add/Remove Space Before/After labels
+/// to match the selected paragraphs' resolved spacing and checks the active line spacing preset.
+#[test]
+fn line_spacing_menu_toggles_space_labels_and_marks_preset() {
+    let mut app = WordApp::new(Session::new(wordcraft_doc::Document::from_text("One\nTwo")), crate::Services::default());
+    app.run("para.lineSpacing", json!({"value": 1.5})).unwrap();
+    app.run("para.spacing", json!({"before": 0.0, "after": 8.0})).unwrap();
+    let mut h = tab_harness(app, "Home");
+    let open = |h: &mut Harness| {
+        let button = h.get_by_role_and_label(egui::accesskit::Role::Button, "Line and Paragraph Spacing").rect().center();
+        pointer_click(h, button);
+    };
+
+    open(&mut h);
+    assert!(checked(&h).iter().any(|l| l.contains("1.5")), "active line spacing preset is checked: {:?}", checked(&h));
+    assert!(h.query_all(menu_row("Add Space Before Paragraph")).next().is_some());
+    assert!(h.query_all(menu_row("Remove Space After Paragraph")).next().is_some());
+    click_row(&mut h, "Add Space Before Paragraph");
+
+    open(&mut h);
+    assert!(h.query_all(menu_row("Remove Space Before Paragraph")).next().is_some());
+    assert!(h.query_all(menu_row("Remove Space After Paragraph")).next().is_some());
+    click_row(&mut h, "Remove Space After Paragraph");
+
+    open(&mut h);
+    assert!(h.query_all(menu_row("Remove Space Before Paragraph")).next().is_some());
+    assert!(h.query_all(menu_row("Add Space After Paragraph")).next().is_some());
+
+    // Selecting across two paragraphs where only one has space before shows "Remove" and clears both.
+    h.key_press(egui::Key::Escape);
+    crate::test_harness::frames(&mut h, 3);
+    h.state_mut().run("select.all", json!({})).unwrap();
+    crate::test_harness::frames(&mut h, 2);
+    open(&mut h);
+    assert!(h.query_all(menu_row("Remove Space Before Paragraph")).next().is_some());
+    click_row(&mut h, "Remove Space Before Paragraph");
+
+    open(&mut h);
+    assert!(h.query_all(menu_row("Add Space Before Paragraph")).next().is_some());
+}
+
 #[test]
 fn change_case_still_opens_and_dismisses_its_menu() {
     use crate::test_harness::frames;

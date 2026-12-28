@@ -19,8 +19,11 @@ mod tabs_borders;
 mod tools;
 
 pub(super) use format::drop_direct_indents;
-use format::{align, asian_typography, cancel_line_spacing, cur, direction, line_spacing, ls, set_align, set_props, tog};
-pub use format::{cur as selection_para, fmt, indent, outdent};
+use format::{
+    align, asian_typography, cancel_line_spacing, cur, direction, line_spacing, ls, set_align, set_props, tog, toggle_space_after,
+    toggle_space_before,
+};
+pub use format::{cur as selection_para, fmt, indent, outdent, selection_has_space_after, selection_has_space_before};
 pub use lists::{ListButtons, list_buttons, manage_list, touch_all};
 pub(crate) use lists::{apply_to_list_targets, fmt_list, list_target_paths};
 use lists::{list, restart_numbering};
@@ -125,29 +128,9 @@ pub fn specs() -> Vec<CommandSpec> {
             cancel_line_spacing(s, b.is_some(), a.is_some())
         })
         .params(r#"{"before"?: pt, "after"?: pt, "beforeAuto"?: bool, "afterAuto"?: bool (automatic, HTML-style spacing: 14 pt)}"#),
-        CommandSpec::new("para.addSpaceBefore", "Add Space Before Paragraph", "Home › Paragraph › Line Spacing", |s, _| {
-            let rp = cur(s);
-            let has = rp.space_before > 0.0;
-            fmt(s, &|p| {
-                p.space_before = Some(if has { 0.0 } else { 12.0 });
-                if rp.before_auto {
-                    p.space_before_auto = Some(false);
-                }
-            })?;
-            cancel_line_spacing(s, true, false)
-        })
-        .key("Mod+0"),
-        CommandSpec::new("para.removeSpaceAfter", "Remove Space After Paragraph", "Home › Paragraph › Line Spacing", |s, _| {
-            let rp = cur(s);
-            let has = rp.space_after > 0.0;
-            fmt(s, &|p| {
-                p.space_after = Some(if has { 0.0 } else { 8.0 });
-                if rp.after_auto {
-                    p.space_after_auto = Some(false);
-                }
-            })?;
-            cancel_line_spacing(s, false, true)
-        }),
+        CommandSpec::new("para.addSpaceBefore", "Add Space Before Paragraph", "Home › Paragraph › Line Spacing", |s, _| toggle_space_before(s))
+            .key("Mod+0"),
+        CommandSpec::new("para.removeSpaceAfter", "Remove Space After Paragraph", "Home › Paragraph › Line Spacing", |s, _| toggle_space_after(s)),
         // Back to the paragraph style: direct indents, spacing, alignment… go; the style, list
         // membership and drop cap stay. ⌘Q quits on macOS, so Word for Mac uses ⌃Q.
         CommandSpec::new("para.reset", "Reset Paragraph Formatting", "Home › Paragraph", |s, _| {

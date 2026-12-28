@@ -59,6 +59,74 @@ pub fn fmt(s: &mut Session, f: &dyn Fn(&mut ParaProps)) -> CmdResult {
     sel_result(s)
 }
 
+/// Whether any selected paragraph has resolved space before (including automatic or line-unit spacing).
+pub fn selection_has_space_before(s: &Session) -> bool {
+    let story = s.sel.focus.story;
+    let paths = crate::cmd::selected_paths(s);
+    if paths.is_empty() {
+        let r = cur(s);
+        return r.space_before > 0.0 || r.before_auto || r.space_lines[0] > 0.0;
+    }
+    paths.iter().any(|path| {
+        s.doc.para(story, path).is_some_and(|p| {
+            let table = table_style_para(&s.doc, story, path);
+            let r = s.doc.styles.resolve_para_in(&p.props, table.as_ref());
+            r.space_before > 0.0 || r.before_auto || r.space_lines[0] > 0.0
+        })
+    })
+}
+
+/// Whether any selected paragraph has resolved space after (including automatic or line-unit spacing).
+pub fn selection_has_space_after(s: &Session) -> bool {
+    let story = s.sel.focus.story;
+    let paths = crate::cmd::selected_paths(s);
+    if paths.is_empty() {
+        let r = cur(s);
+        return r.space_after > 0.0 || r.after_auto || r.space_lines[1] > 0.0;
+    }
+    paths.iter().any(|path| {
+        s.doc.para(story, path).is_some_and(|p| {
+            let table = table_style_para(&s.doc, story, path);
+            let r = s.doc.styles.resolve_para_in(&p.props, table.as_ref());
+            r.space_after > 0.0 || r.after_auto || r.space_lines[1] > 0.0
+        })
+    })
+}
+
+pub(super) fn toggle_space_before(s: &mut Session) -> CmdResult {
+    let has = selection_has_space_before(s);
+    let target = if has { 0.0 } else { 12.0 };
+    let story = s.sel.focus.story;
+    for path in crate::cmd::selected_paths(s) {
+        let table = table_style_para(&s.doc, story, &path);
+        let auto = s.doc.para(story, &path).is_some_and(|p| s.doc.styles.resolve_para_in(&p.props, table.as_ref()).before_auto);
+        let para = s.doc.para_mut(story, &path)?;
+        para.props.space_before = Some(target);
+        if auto {
+            para.props.space_before_auto = Some(false);
+        }
+        para.touch();
+    }
+    cancel_line_spacing(s, true, false)
+}
+
+pub(super) fn toggle_space_after(s: &mut Session) -> CmdResult {
+    let has = selection_has_space_after(s);
+    let target = if has { 0.0 } else { 8.0 };
+    let story = s.sel.focus.story;
+    for path in crate::cmd::selected_paths(s) {
+        let table = table_style_para(&s.doc, story, &path);
+        let auto = s.doc.para(story, &path).is_some_and(|p| s.doc.styles.resolve_para_in(&p.props, table.as_ref()).after_auto);
+        let para = s.doc.para_mut(story, &path)?;
+        para.props.space_after = Some(target);
+        if auto {
+            para.props.space_after_auto = Some(false);
+        }
+        para.touch();
+    }
+    cancel_line_spacing(s, false, true)
+}
+
 /// `a` is the alignment as seen on the page (the buttons): in a right-to-left paragraph
 /// Align Left is its end edge.
 pub(super) fn align(s: &mut Session, a: Align) -> CmdResult {

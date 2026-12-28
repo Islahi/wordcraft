@@ -327,6 +327,30 @@ fn font_size_entries() -> &'static [Entry<String>] {
     })
 }
 
+/// The Home › Paragraph › Line and Paragraph Spacing menu: marks the current multiple line
+/// spacing and switches Add/Remove Space Before/After labels to match the selected paragraphs.
+fn line_spacing_menu(ui: &mut Ui, app: &WordApp, rp: Option<&wordcraft_doc::resolve::ResolvedPara>) {
+    let line_spacing = rp.map(|r| r.line_spacing);
+    for v in [1.0_f64, 1.15, 1.5, 2.0, 2.5, 3.0] {
+        let checked = matches!(line_spacing, Some(wordcraft_doc::props::LineSpacing::Multiple(m)) if (f64::from(m) - v).abs() < 0.01);
+        MenuItem::command(CommandRef::with_params("para.lineSpacing", json!({"value": v}))).label(format!("{v}")).check(checked).show(ui);
+    }
+    Divider::horizontal().show(ui);
+    let before_label = if wordcraft_engine::cmd::para::selection_has_space_before(&app.session) {
+        "Remove Space Before Paragraph"
+    } else {
+        "Add Space Before Paragraph"
+    };
+    let after_label = if wordcraft_engine::cmd::para::selection_has_space_after(&app.session) {
+        "Remove Space After Paragraph"
+    } else {
+        "Add Space After Paragraph"
+    };
+    MenuItem::command(CommandRef::new("para.addSpaceBefore")).label(tl!(before_label).to_string()).show(ui);
+    MenuItem::command(CommandRef::new("para.removeSpaceAfter")).label(tl!(after_label).to_string()).show(ui);
+    MenuItem::command(CommandRef::new("para.dialog")).label(tl!("Line Spacing Options…").to_string()).show(ui);
+}
+
 pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
     // Read directly, not as a command: every command consumes the engine's pending undo joins, and
     // the ribbon draws between an input method's deletion and the commit that replaces it.
@@ -568,17 +592,7 @@ pub(super) fn home(row: &mut RibbonRow<'_>, app: &mut WordApp) {
                         .icon(IconId::new("lineSpacing"))
                         .tooltip(tl!("Line and Paragraph Spacing").to_string());
                     menu_button(ui, face, tl!("Line and Paragraph Spacing").to_string(), Some("para.lineSpacing"), |ui, _| {
-                        for v in [1.0, 1.15, 1.5, 2.0, 2.5, 3.0] {
-                            MenuItem::command(CommandRef::with_params("para.lineSpacing", json!({"value": v}))).label(format!("{v}")).show(ui);
-                        }
-                        Divider::horizontal().show(ui);
-                        for (label, id) in [
-                            ("Add Space Before Paragraph", "para.addSpaceBefore"),
-                            ("Remove Space After Paragraph", "para.removeSpaceAfter"),
-                            ("Line Spacing Options…", "para.dialog"),
-                        ] {
-                            MenuItem::command(CommandRef::new(id)).label(tl!(label).to_string()).show(ui);
-                        }
+                        line_spacing_menu(ui, app, rp.as_ref());
                     });
                     crate::colors::shading_split(ui, app, tl!("Shading"), Target::cmd("para.shading").remember(Remember::Shading));
                     SplitButton::<String>::command(

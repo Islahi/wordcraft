@@ -388,6 +388,13 @@ impl WordApp {
                 if let Some(n) = &p.props.numbering {
                     (n.num, n.level).hash(&mut h);
                 }
+                p.props.space_before.map(f32::to_bits).hash(&mut h);
+                p.props.space_after.map(f32::to_bits).hash(&mut h);
+                p.props.space_before_auto.hash(&mut h);
+                p.props.space_after_auto.hash(&mut h);
+                p.props.space_before_lines.map(f32::to_bits).hash(&mut h);
+                p.props.space_after_lines.map(f32::to_bits).hash(&mut h);
+                p.props.line_spacing.map(line_spacing_bits).hash(&mut h);
             }
         } else {
             self.session.rev().hash(&mut h);
@@ -587,6 +594,14 @@ impl WordApp {
         self.chrome.focus_tick.hash(&mut h);
         self.command_states.revision().hash(&mut h);
         Some(h.finish())
+    }
+}
+
+fn line_spacing_bits(ls: wordcraft_doc::props::LineSpacing) -> (u8, u32) {
+    match ls {
+        wordcraft_doc::props::LineSpacing::Multiple(v) => (0, v.to_bits()),
+        wordcraft_doc::props::LineSpacing::AtLeast(v) => (1, v.to_bits()),
+        wordcraft_doc::props::LineSpacing::Exactly(v) => (2, v.to_bits()),
     }
 }
 
