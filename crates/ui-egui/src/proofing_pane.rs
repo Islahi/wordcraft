@@ -218,7 +218,9 @@ fn body(app: &mut WordApp, ui: &mut Ui, form: &mut SpellingForm) {
                 _ => {}
             }
         }
-        if let Some(row) = form.menu_row {
+        if !ui.is_sizing_pass()
+            && let Some(row) = form.menu_row
+        {
             let mut entries = vec![Entry::new(MORE_CHANGE, tl!("Change…"))];
             if spelling {
                 entries.push(Entry::new(MORE_ADD, tl!("Add to AutoCorrect")));

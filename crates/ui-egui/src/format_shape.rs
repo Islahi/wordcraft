@@ -657,6 +657,10 @@ fn kind_of(t: usize, focus: [f32; 4], angle: f32, scaled: bool) -> GradientKind 
 /// the tile picked, which also closes the menu. Each tile's name is its accessible name. `key` names
 /// the menu's open flag, which the framework's menu writes through the binding.
 fn tile_menu(ui: &mut Ui, label: &str, tiles: &[(Fill, String)], key: &'static str) -> Option<usize> {
+    let opener = Button::new(label.to_string()).show(ui);
+    if ui.is_sizing_pass() {
+        return None;
+    }
     let items: Vec<GradientItem> = tiles
         .iter()
         .map(|(f, name)| {
@@ -665,7 +669,6 @@ fn tile_menu(ui: &mut Ui, label: &str, tiles: &[(Fill, String)], key: &'static s
         })
         .collect();
     let groups = [GradientGroup::new(label.to_string(), items)];
-    let opener = Button::new(label.to_string()).show(ui);
     let ctx = ui.ctx().clone();
     let key = SaveKey::named(key);
     // PLAN: the framework has no public kept-value write; the open flag goes through the saved value

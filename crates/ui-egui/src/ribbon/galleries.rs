@@ -171,6 +171,9 @@ pub(crate) fn styles(ui: &mut Ui, app: &mut WordApp, current: Option<&str>) {
     if let Some(id) = out.picked {
         let _ = app.run("para.style", json!({"style": id}));
     }
+    if ui.is_sizing_pass() {
+        return;
+    }
     // The menu's target stays in memory until the menu closes, as the gallery's request is made once.
     let menu_id = ui.scope_id().with("style_tile_menu");
     if let Some(request) = out.menu {

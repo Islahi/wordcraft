@@ -28,6 +28,9 @@ pub fn has_shape_selected(s: &wordcraft_engine::Session) -> bool {
 /// the one picked.
 fn picker(ui: &mut Ui, label: String, entries: &[Entry<CommandRef>]) -> Option<CommandRef> {
     let button = Button::new(label.clone()).show(ui);
+    if ui.is_sizing_pass() {
+        return None;
+    }
     Menu::new(label).values().opened_by(&button.response, Trigger::Press).pick(ui, entries).picked
 }
 

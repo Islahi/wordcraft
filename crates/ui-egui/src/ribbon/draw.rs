@@ -176,6 +176,9 @@ fn gallery_pen(ui: &mut egui::Ui, i: usize, pen: wordcraft_engine::cmd::draw::Cu
         .show(ui)
         .edit
         .response;
+    if ui.is_sizing_pass() {
+        return;
+    }
     Menu::context(crate::tl!("Remove Pen"), &response).show(ui, |ui, _| {
         MenuItem::command(CommandRef::with_params("draw.removePen", json!({"index": i}))).label(crate::tl!("Remove Pen")).show(ui);
     });

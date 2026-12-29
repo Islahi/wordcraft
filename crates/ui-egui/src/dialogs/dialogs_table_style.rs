@@ -693,7 +693,8 @@ impl TableStyleForm {
                     .enumerate()
                     .map(|(i, ((label, edges), glyph))| Entry::new(i, lab(label)).icon(IconSpec::glyph(glyph)).checked(edges_on(&r.borders, edges)))
                     .collect();
-                let picked = Menu::new(lab("Borders")).opened_by(&button, Trigger::Press).pick(ui, &entries).picked;
+                let picked =
+                    if ui.is_sizing_pass() { None } else { Menu::new(lab("Borders")).opened_by(&button, Trigger::Press).pick(ui, &entries).picked };
                 if let Some((_, edges)) = picked.and_then(|i| EDGES.get(i)) {
                     pick_edges(&mut r.borders, edges, pen);
                 }

@@ -152,6 +152,9 @@ impl WordForm for NoteForm {
                     });
                 });
                 let opener = Button::new(Label::from(format!("{}…", tl!("Convert")))).show(ui);
+                if ui.is_sizing_pass() {
+                    return;
+                }
                 Menu::new(Label::from(tl!("Convert").to_string())).opened_by(&opener, Trigger::Click).show(ui, |ui, _| {
                     for (to, l) in
                         [("endnote", "Footnotes to endnotes"), ("footnote", "Endnotes to footnotes"), ("swap", "Swap footnotes and endnotes")]
